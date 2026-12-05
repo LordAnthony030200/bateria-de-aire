@@ -19,7 +19,7 @@ h1 span{color:var(--acc)}
 .kits button{min-height:38px;padding:0 14px}
 #status{color:var(--mute);font-size:13px;margin-left:auto}
 .stage{position:relative;flex:1;min-height:0;background:#000;overflow:hidden;touch-action:none}
-.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#view{position:absolute}#view video,#view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 video{transform:scaleX(-1);opacity:.5;filter:saturate(.7)}
 #start{position:absolute;inset:0;display:grid;place-content:center;gap:16px;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,#2b1a0e 0%,#0b0c10 70%);z-index:3}
 #start h2{font:400 clamp(28px,5vw,48px)/1.05 "Archivo Black",sans-serif;margin:0}
@@ -54,8 +54,7 @@ kbd{background:#252935;border-radius:4px;padding:1px 6px;font-size:11px}
   <span id="status">Listo para empezar</span>
 </header>
 <div class="stage" id="stage">
-  <video id="vid" playsinline muted></video>
-  <canvas id="cv"></canvas>
+  <div id="view"><video id="vid" playsinline muted></video><canvas id="cv"></canvas></div>
   <div id="load"></div>
   <div id="cal"><div class="ring"></div><p id="calTxt"></p></div>
   <div id="start">
@@ -63,7 +62,7 @@ kbd{background:#252935;border-radius:4px;padding:1px 6px;font-size:11px}
     <ol>
       <li>Pon la cámara a 1 o 2 metros, con buena luz de frente.</li>
       <li>Siéntate como en la batería: que se vea desde tu cabeza hasta las rodillas.</li>
-      <li>Para seguir la baqueta, pega cinta de color fosforescente en la punta y usa “Calibrar baqueta”.</li>
+      <li>Para seguir las baquetas, pega cinta fosforescente en cada punta, de preferencia un color distinto en cada una (por ejemplo verde y rosado), y usa “Calibrar baqueta”.</li>
       <li>Golpea hacia abajo sobre cada tambor, como con baquetas. Entre más rápido, más fuerte suena.</li>
     </ol>
     <div><button class="big" id="go">Encender cámara</button></div>
@@ -87,7 +86,7 @@ kbd{background:#252935;border-radius:4px;padding:1px 6px;font-size:11px}
   <button id="reset">Restablecer</button>
   <button id="fs">Pantalla completa</button>
   </div>
-  <div id="help">Bombo: botón <b>Bombo</b>, <kbd>Espacio</kbd> o <kbd>B</kbd> (sirve un pedal USB que mande una tecla). Teclado: <kbd>A</kbd> hi-hat, <kbd>Q</kbd> hi-hat abierto, <kbd>S</kbd> redoblante, <kbd>D</kbd> tom 1, <kbd>F</kbd> tom 2, <kbd>G</kbd> tom de piso, <kbd>W</kbd> crash, <kbd>E</kbd> ride. <b>Baqueta:</b> pon cinta de color fuerte (verde, azul o rosado fosforescente) en la punta de cada baqueta y toca “Calibrar baqueta”. Los tambores también se tocan con el dedo o el mouse. Sonidos de licencia libre: ver <a href="CREDITOS.md" style="color:inherit">créditos</a>.</div>
+  <div id="help">Bombo: botón <b>Bombo</b>, <kbd>Espacio</kbd> o <kbd>B</kbd> (sirve un pedal USB que mande una tecla). Teclado: <kbd>A</kbd> hi-hat, <kbd>Q</kbd> hi-hat abierto, <kbd>S</kbd> redoblante, <kbd>D</kbd> tom 1, <kbd>F</kbd> tom 2, <kbd>G</kbd> tom de piso, <kbd>W</kbd> crash, <kbd>E</kbd> ride. <b>Baquetas:</b> pon cinta fosforescente en la punta de cada baqueta, mejor un color distinto en cada una (verde y rosado, por ejemplo), y toca “Calibrar baqueta”. Los tambores también se tocan con el dedo o el mouse. Sonidos de licencia libre: ver <a href="CREDITOS.md" style="color:inherit">créditos</a>.</div>
 </div>
 
 <script type="module">
@@ -108,16 +107,16 @@ const MIX={kick:1,snare:.9,tom1:.85,tom2:.85,tom3:.9,hat:.55,open:.55,crash:.6,r
 // distribución de una batería real vista en espejo, tocando sentado (baterista diestro)
 const DEF=[
  {id:'crash',name:'Crash',x:.2,y:.2,cym:1,key:'w'},
- {id:'tom1',name:'Tom 1',x:.41,y:.34,key:'d'},
- {id:'tom2',name:'Tom 2',x:.6,y:.34,key:'f'},
- {id:'ride',name:'Ride',x:.83,y:.25,cym:1,key:'e'},
+ {id:'tom1',name:'Tom 1',x:.39,y:.34,key:'d'},
+ {id:'tom2',name:'Tom 2',x:.615,y:.34,key:'f'},
+ {id:'ride',name:'Ride',x:.845,y:.25,cym:1,key:'e'},
  {id:'hat',name:'Hi-hat',x:.15,y:.58,cym:1,key:'a'},
  {id:'snare',name:'Redoblante',x:.35,y:.72,key:'s'},
  {id:'tom3',name:'Tom de piso',x:.73,y:.72,key:'g'}];
 // posiciones para celular vertical
 const PORT={crash:[.2,.17],ride:[.82,.2],tom1:[.33,.37],tom2:[.67,.37],hat:[.14,.58],snare:[.42,.74],tom3:[.82,.72]};
-const posKey=()=>'pos3-'+orient+(zurdo?'-z':'');
-const isPort=()=>innerHeight>innerWidth*1.1;
+const posKey=()=>'pos4-'+orient+(zurdo?'-z':'');
+const isPort=()=>cv.height>cv.width*1.1;
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('bda-'+k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem('bda-'+k,JSON.stringify(v))}catch(e){}}};
 let pads=DEF.map(d=>({...d,flash:0})),orient=null;
 let zurdo=store.get('zurdo',false);
@@ -198,8 +197,13 @@ $('reset').onclick=()=>{store.set(posKey(),null);layout(true);$('size').value=14
 $('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen?.().catch(()=>{})};
 
 /* ---------- Geometría ---------- */
-function resize(){const b=stage.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=b.width*d;cv.height=b.height*d;layout()}
-new ResizeObserver(resize).observe(stage);resize();
+// el área de juego es exactamente la imagen de la cámara (sin recortes), centrada en el escenario
+function resize(){const b=stage.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+ const ar=vid.videoWidth?vid.videoWidth/vid.videoHeight:(innerHeight>innerWidth?3/4:16/9);
+ let w=b.width,h=w/ar;if(h>b.height){h=b.height;w=h*ar}
+ const v=$('view').style;v.width=w+'px';v.height=h+'px';v.left=(b.width-w)/2+'px';v.top=(b.height-h)/2+'px';
+ cv.width=w*d;cv.height=h*d;layout()}
+new ResizeObserver(resize).observe(stage);vid.addEventListener('resize',resize);vid.addEventListener('loadedmetadata',resize);resize();
 const R=()=>$('size').value/100*Math.min(cv.width*(isPort()?1.15:1),cv.height*1.25);
 function padAt(x,y,grow=1.12){const W=cv.width,H=cv.height,r=R()*grow;let best=null,bd=1e9;
  for(const p of pads){const rr=p.cym?r*.95:r;const dx=(x-p.x)*W,dy=(y-p.y)*H;const d=(dx*dx)/(rr*rr)+(dy*dy)/((rr*.8)*(rr*.8));if(d<1&&d<bd){bd=d;best=p}}return best}
@@ -207,7 +211,7 @@ function rel(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b
 cv.addEventListener('pointerdown',e=>{const q=rel(e),p=padAt(q.x,q.y,1);if(!p)return;if(editing){drag=p;cv.setPointerCapture(e.pointerId)}else play(p.id,.8)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const q=rel(e);drag.x=Math.min(.96,Math.max(.04,q.x));drag.y=Math.min(.96,Math.max(.04,q.y))});
 cv.addEventListener('pointerup',()=>{if(drag){drag=null;store.set(posKey(),pads.map(p=>({x:p.x,y:p.y})))}});
-function map(nx,ny){const W=cv.width,H=cv.height,vw=vid.videoWidth||640,vh=vid.videoHeight||480;const s=Math.max(W/vw,H/vh);const ox=(W-vw*s)/2,oy=(H-vh*s)/2;return{x:((1-nx)*vw*s+ox)/W,y:(ny*vh*s+oy)/H}}
+function map(nx,ny){return{x:1-nx,y:ny}}
 
 /* ---------- Dibujo ---------- */
 function drum(p,x,y,r,shell){
@@ -249,99 +253,119 @@ function draw(){
   p.flash*=.85;
  }
  if(kickFlash>.02){const g=ctx.createLinearGradient(0,H,0,H*.75);g.addColorStop(0,`rgba(255,106,26,${kickFlash*.45})`);g.addColorStop(1,'rgba(255,106,26,0)');ctx.fillStyle=g;ctx.fillRect(0,H*.75,W,H*.25);kickFlash*=.82}
- if(showMask&&mode==='stick'){ctx.fillStyle='rgba(0,255,170,.55)';const q=Math.max(2,W/190);for(const m of maskPts)ctx.fillRect(m.x*W-q/2,m.y*H-q/2,q,q)}
+ if(showMask&&mode==='stick'){const q=Math.max(3,W/150);for(const [m,l] of maskPts){ctx.fillStyle=l===1?'rgba(0,255,170,.6)':'rgba(255,60,220,.6)';ctx.fillRect(m.x*W-q/2,m.y*H-q/2,q,q)}}
+ for(const im of impacts){const a=1-(performance.now()-im.t)/350;if(a<=0)continue;ctx.strokeStyle=im.color;ctx.globalAlpha=a;ctx.lineWidth=4;ctx.beginPath();ctx.arc(im.x*W,im.y*H,r*(.15+(1-a)*.35),0,7);ctx.stroke();ctx.globalAlpha=1}
  const now=performance.now();
  for(const h of Object.values(track)){if(now-h.seen>200)continue;
   ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=Math.max(4,r*.06);ctx.lineCap='round';ctx.beginPath();h.trail.forEach((t,i)=>i?ctx.lineTo(t.x*W,t.y*H):ctx.moveTo(t.x*W,t.y*H));ctx.stroke();
-  ctx.beginPath();ctx.arc(h.x*W,h.y*H,Math.max(9,r*.12),0,7);ctx.fillStyle=h.armed?'#ff6a1a':'#6b717c';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+  ctx.beginPath();ctx.arc(h.x*W,h.y*H,Math.max(9,r*.12),0,7);ctx.fillStyle=h.color||'#ff6a1a';ctx.globalAlpha=h.armed?1:.45;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=3;ctx.strokeStyle=h.armed?'#fff':'#000';ctx.stroke();
  }
  requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 
 /* ---------- Detección de golpes ---------- */
-let mode=store.get('mode','hand'),col=store.get('color',null),showMask=false;
-const track={};
-// recibe la posición en pantalla de una mano o punta de baqueta y decide si hubo golpe
-function feed(key,q,now,scale){
+let mode=store.get('mode','hand'),cols=store.get('colors',null),showMask=false;
+const track={},impacts=[];
+const LOOK=.04; // segundos que se adelanta la predicción para compensar el retraso de la cámara
+// recibe la posición en pantalla de una mano o punta de baqueta; el MISMO punto se dibuja y se usa para el golpe
+function feed(key,q,now,scale,color){
  let t=track[key];
- if(!t||now-t.t>250)t=track[key]={x:q.x,y:q.y,t:now,vy:0,armed:true,last:0,peak:0,hitY:1,h:[],trail:[]};
- const sens=+$('sens').value,thr=(3.0-sens*.22)*scale;
- // velocidad medida sobre los últimos ~45 ms (ignora cuadros repetidos de la cámara)
- t.h.push({t:now,y:q.y});while(t.h.length>2&&now-t.h[1].t>=45)t.h.shift();
- const o=t.h[0];t.vy=now-o.t>5?(q.y-o.y)/((now-o.t)/1000):t.vy;
- if(!t.armed&&(t.vy<-.35*scale||q.y<t.hitY-.035)){t.armed=true;t.peak=0}
- // el golpe se cuenta cuando la baqueta, que venía bajando rápido, frena: ahí está el parche
- if(t.armed&&t.vy>thr)t.peak=Math.max(t.peak,t.vy);
- if(t.armed&&t.peak>thr&&t.vy<t.peak*.4){
-  const p=padAt(q.x,q.y)||padAt(t.x,t.y);
-  if(p&&now-t.last>60){play(p.id,.3+(t.peak-thr)/(3.5*scale));t.last=now}
-  t.armed=false;t.peak=0;t.hitY=q.y;
+ if(!t||now-t.t>300)t=track[key]={x:q.x,y:q.y,t:now,vx:0,vy:0,armed:true,last:0,hitY:1,trail:[]};
+ const dt=(now-t.t)/1000;
+ if(dt>.004){const vx=(q.x-t.x)/dt,vy=(q.y-t.y)/dt;t.vx=t.vx*.25+vx*.75;t.vy=t.vy*.25+vy*.75}
+ t.color=color;
+ const sens=+$('sens').value,thr=(2.6-sens*.2)*scale;
+ if(!t.armed&&(t.vy<-.3*scale||q.y<t.hitY-.04))t.armed=true;
+ // golpe: la punta cruza hacia abajo la línea media de un tambor (su parche), bajando rápido.
+ // se mira un poco adelante (LOOK) para compensar el retraso de la cámara
+ if(t.armed&&t.vy>thr&&now-t.last>60){
+  const ahead=q.y+t.vy*LOOK,W=cv.width,r=R();let p=null,best=1e9;
+  for(const c of pads){const rr=c.cym?r*.95:r;if(Math.abs(q.x-c.x)*W>rr*1.05)continue;
+   if(t.y<c.y&&ahead>=c.y){const d=c.y-t.y;if(d<best){best=d;p=c}}}
+  if(p){play(p.id,.35+(t.vy-thr)/(3*scale));t.last=now;t.armed=false;t.hitY=q.y;
+   impacts.push({x:q.x,y:p.y,t:now,color:color||'#ff6a1a'});if(impacts.length>12)impacts.shift()}
  }
  t.x=q.x;t.y=q.y;t.t=now;t.seen=now;t.trail.push({x:q.x,y:q.y});if(t.trail.length>6)t.trail.shift();
 }
 function detectHands(res,now){
  (res.landmarks||[]).forEach((lm,i)=>{
   const side='m'+(res.handednesses?.[i]?.[0]?.categoryName||i);
-  const a=lm[5],b=lm[8],c=lm[9];feed(side,map((a.x+b.x+c.x)/3,(a.y+b.y+c.y)/3),now,1);
+  const a=lm[5],b=lm[8],c=lm[9];feed(side,map((a.x+b.x+c.x)/3,(a.y+b.y+c.y)/3),now,1,'#ff6a1a');
  });
 }
-/* --- baqueta por color --- */
-const SW=192,sc=document.createElement('canvas');sc.width=SW;sc.height=108;
+/* --- baquetas por color: cada baqueta tiene su propio color y su propio punto --- */
+const SW=160,sc=document.createElement('canvas');sc.width=SW;sc.height=120;
 const sx=sc.getContext('2d',{willReadFrequently:true});
-let maskPts=[],lastBlobs=[];
+let maskPts=[];
 function hsv(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
  if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx/255]}
-function grab(){const vw=vid.videoWidth||640,vh=vid.videoHeight||480;sc.height=Math.round(SW*vh/vw);sx.drawImage(vid,0,0,SW,sc.height);return sx.getImageData(0,0,SW,sc.height)}
-function match(h,s,v){if(s<col.s||v<col.v)return false;let dh=Math.abs(h-col.h);if(dh>180)dh=360-dh;return dh<=col.tol}
+function grab(){const vw=vid.videoWidth||640,vh=vid.videoHeight||480;const hh=Math.round(SW*vh/vw);if(sc.height!==hh)sc.height=hh;sx.drawImage(vid,0,0,SW,hh);return sx.getImageData(0,0,SW,hh)}
+const hueD=(a,b)=>{let d=Math.abs(a-b);return d>180?360-d:d};
+const same=()=>cols&&cols.length===2&&hueD(cols[0].h,cols[1].h)<30;
+const css=c=>`hsl(${Math.round(c.h)},95%,55%)`;
 function detectStick(now){
- if(!col)return;
- const img=grab(),d=img.data,w=img.width,h=img.height,m=new Uint8Array(w*h);let cnt=0;
- for(let i=0,j=0;j<m.length;i+=4,j++){const[hh,ss,vv]=hsv(d[i],d[i+1],d[i+2]);if(match(hh,ss,vv)){m[j]=1;cnt++}}
- maskPts=showMask?[]:maskPts;
- if(showMask)for(let j=0;j<m.length;j++)if(m[j])maskPts.push(map((j%w+.5)/w,((j/w|0)+.5)/h));
- if(cnt>m.length*.2){st.textContent='Demasiado color parecido en la imagen: vuelve a calibrar o usa otro color de cinta';return}
- // manchas conectadas
- const blobs=[],stack=[];
- for(let j=0;j<m.length;j++){if(m[j]!==1)continue;let n=0,X=0,Y=0,minY=1e9;stack.push(j);m[j]=2;
-  while(stack.length){const k=stack.pop(),x=k%w,y=k/w|0;n++;X+=x;Y+=y;if(y<minY)minY=y;
-   for(const nb of [k-1,k+1,k-w,k+w]){if(nb>=0&&nb<m.length&&m[nb]===1&&Math.abs((nb%w)-x)<=1){m[nb]=2;stack.push(nb)}}}
-  if(n>=4)blobs.push({n,x:(X/n+.5)/w,y:(Y/n+.5)/h})}
- blobs.sort((a,b)=>b.n-a.n);const top=blobs.slice(0,2).map(b=>map(b.x,b.y));lastBlobs=top;
- // asignar cada punta a la baqueta más cercana del cuadro anterior
- const keys=['b1','b2'],prev=keys.map(k=>track[k]&&now-track[k].t<250?track[k]:null);
- const dist=(a,b)=>b?Math.hypot(a.x-b.x,a.y-b.y):.5;
- if(top.length===2){const d1=dist(top[0],prev[0])+dist(top[1],prev[1]),d2=dist(top[0],prev[1])+dist(top[1],prev[0]);
-  const [a,b]=d1<=d2?[top[0],top[1]]:[top[1],top[0]];feed('b1',a,now,1.5);feed('b2',b,now,1.5)}
- else if(top.length===1){const k=dist(top[0],prev[0])<=dist(top[0],prev[1])?'b1':'b2';feed(k,top[0],now,1.5)}
+ if(!cols)return;
+ const img=grab(),d=img.data,w=img.width,h=img.height,m=new Uint8Array(w*h),one=same();let cnt=0;
+ for(let i=0,j=0;j<m.length;i+=4,j++){const[hh,ss,vv]=hsv(d[i],d[i+1],d[i+2]);
+  for(let c=0;c<(one?1:cols.length);c++){const C=cols[c];if(ss>=C.s&&vv>=C.v&&hueD(hh,C.h)<=C.tol){m[j]=c+1;cnt++;break}}}
+ if(showMask){maskPts=[];for(let j=0;j<m.length;j++)if(m[j])maskPts.push([map((j%w+.5)/w,((j/w|0)+.5)/h),m[j]])}
+ if(cnt>m.length*.2){st.textContent='Hay mucho color parecido en la imagen: vuelve a calibrar o cambia el color de la cinta';return}
+ const blobs=[[],[]],stack=[];
+ for(let j=0;j<m.length;j++){const lab=m[j];if(!lab||lab>2)continue;let n=0,X=0,Y=0;stack.push(j);m[j]=9;
+  while(stack.length){const k=stack.pop(),x=k%w,y=k/w|0;n++;X+=x;Y+=y;
+   for(const nb of [k-1,k+1,k-w,k+w,k-w-1,k-w+1,k+w-1,k+w+1]){if(nb>=0&&nb<m.length&&m[nb]===lab&&Math.abs((nb%w)-x)<=1){m[nb]=9;stack.push(nb)}}}
+  if(n>=3)blobs[lab-1].push({n,x:(X/n+.5)/w,y:(Y/n+.5)/h})}
+ if(!one){ // dos colores: la mancha más grande de cada color es su baqueta
+  [0,1].forEach(c=>{const b=blobs[c].sort((a,b)=>b.n-a.n)[0];if(b)feed('b'+c,map(b.x,b.y),now,1.5,css(cols[c]))});
+  return}
+ // un solo color: se asigna cada punta a la baqueta más cercana del cuadro anterior
+ const top=blobs[0].sort((a,b)=>b.n-a.n).slice(0,2).map(b=>map(b.x,b.y));
+ const prev=['b0','b1'].map(k=>track[k]&&now-track[k].t<300?track[k]:null);
+ const dist=(a,b)=>b?Math.hypot(a.x+(b.vx||0)*0-b.x,a.y-b.y):.5;
+ const col0=css(cols[0]);
+ if(top.length===2){
+  if(!prev[0]&&!prev[1])top.sort((a,b)=>a.x-b.x);
+  const d1=dist(top[0],prev[0])+dist(top[1],prev[1]),d2=dist(top[0],prev[1])+dist(top[1],prev[0]);
+  const [a,b]=d1<=d2?top:[top[1],top[0]];feed('b0',a,now,1.5,col0);feed('b1',b,now,1.5,'#ffffff')}
+ else if(top.length===1){const k=dist(top[0],prev[0])<=dist(top[0],prev[1])?'b0':'b1';feed(k,top[0],now,1.5,k==='b0'?col0:'#ffffff')}
+}
+function sampleCenter(){
+ const img=grab(),d=img.data,w=img.width,h=img.height,cx=w/2,cy=h/2,rad=Math.min(w,h)*.15;
+ const bins=new Array(36).fill(0),pts=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(Math.hypot(x-cx,y-cy)>rad)continue;const i=(y*w+x)*4;const[hh,ss,vv]=hsv(d[i],d[i+1],d[i+2]);if(ss>.35&&vv>.2){bins[Math.floor(hh/10)%36]++;pts.push([hh,ss,vv])}}
+ const best=bins.indexOf(Math.max(...bins));
+ if(pts.length<6||bins[best]<5)return null;
+ const hc=best*10+5,sel=pts.filter(p=>hueD(p[0],hc)<=15);
+ const avgH=Math.atan2(sel.reduce((a,p)=>a+Math.sin(p[0]*Math.PI/180),0),sel.reduce((a,p)=>a+Math.cos(p[0]*Math.PI/180),0))*180/Math.PI;
+ const ss=sel.map(p=>p[1]).sort((a,b)=>a-b),vs=sel.map(p=>p[2]).sort((a,b)=>a-b);
+ // umbrales generosos: la cinta se ve más pálida cuando la baqueta se mueve rápido
+ return{h:(avgH+360)%360,tol:18,s:Math.max(.28,ss[Math.floor(ss.length*.2)]*.6),v:Math.max(.15,vs[Math.floor(vs.length*.2)]*.5)};
 }
 function calibrate(){
  if(!vid.srcObject){st.textContent='Primero enciende la cámara';return}
- const C=$('cal'),T=$('calTxt');C.style.display='grid';let n=3;
- const tick=()=>{if(n>0){T.textContent=`Pon la punta de color de la baqueta dentro del círculo… ${n}`;n--;setTimeout(tick,1000);return}
-  const img=grab(),d=img.data,w=img.width,h=img.height,cx=w/2,cy=h/2,rad=Math.min(w,h)*.15;
-  const bins=new Array(36).fill(0),pts=[];
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(Math.hypot(x-cx,y-cy)>rad)continue;const i=(y*w+x)*4;const[hh,ss,vv]=hsv(d[i],d[i+1],d[i+2]);if(ss>.35&&vv>.2){bins[Math.floor(hh/10)%36]++;pts.push([hh,ss,vv])}}
-  const best=bins.indexOf(Math.max(...bins));
-  if(pts.length<8||bins[best]<6){T.textContent='No encontré un color fuerte. Usa cinta de color fosforescente y buena luz, y vuelve a intentar.';setTimeout(()=>C.style.display='none',3500);return}
-  const hc=best*10+5,sel=pts.filter(p=>{let dh=Math.abs(p[0]-hc);if(dh>180)dh=360-dh;return dh<=15});
-  const avgH=Math.atan2(sel.reduce((a,p)=>a+Math.sin(p[0]*Math.PI/180),0),sel.reduce((a,p)=>a+Math.cos(p[0]*Math.PI/180),0))*180/Math.PI;
-  const ss=sel.map(p=>p[1]).sort((a,b)=>a-b),vs=sel.map(p=>p[2]).sort((a,b)=>a-b);
-  col={h:(avgH+360)%360,tol:16,s:Math.max(.3,ss[Math.floor(ss.length*.2)]*.7),v:Math.max(.15,vs[Math.floor(vs.length*.2)]*.6)};
-  store.set('color',col);setMode('stick');
-  const skin=col.h<45||col.h>340;
-  T.textContent=skin?'Listo, pero ese color se parece a la piel. Si falla, prueba cinta verde o azul.':'¡Listo! Ahora se sigue la punta de la baqueta.';
-  setTimeout(()=>C.style.display='none',skin?3500:1500)};
- tick();
+ const C=$('cal'),T=$('calTxt'),got=[];C.style.display='grid';
+ const step=(which,n)=>{
+  const name=which===0?'IZQUIERDA':'DERECHA';
+  if(n>0){T.textContent=`Pon la punta de la baqueta ${name} dentro del círculo… ${n}`;setTimeout(()=>step(which,n-1),1000);return}
+  const c=sampleCenter();
+  if(!c){T.textContent='No encontré un color fuerte. Usa cinta fosforescente y buena luz, y vuelve a intentar.';setTimeout(()=>C.style.display='none',3500);return}
+  got.push(c);
+  if(which===0){T.textContent='¡Bien! Ahora la otra baqueta…';setTimeout(()=>step(1,3),1200);return}
+  cols=got;store.set('colors',cols);for(const k in track)delete track[k];setMode('stick');
+  const skin=cols.some(c=>c.h<45||c.h>340);
+  T.textContent=same()?'Listo. Las dos tienen el mismo color: funciona, pero con dos colores distintos cada baqueta se sigue mejor.':skin?'Listo, pero un color se parece a la piel. Si falla, usa verde, azul o rosado.':'¡Listo! Cada baqueta tiene su propio punto.';
+  setTimeout(()=>C.style.display='none',same()||skin?4000:1500)};
+ step(0,3);
 }
 function setMode(m){mode=m;delete st.dataset.busy;store.set('mode',m);for(const b of $('mode').children)b.classList.toggle('on',b.dataset.m===m);for(const k in track)delete track[k]}
-$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m==='stick'&&!col){calibrate();return}setMode(b.dataset.m)});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m==='stick'&&!cols){calibrate();return}setMode(b.dataset.m)});
 $('calib').onclick=()=>{document.body.classList.remove('open');calibrate()};
 $('more').onclick=()=>{document.body.classList.toggle('open');$('more').classList.toggle('on')};
 $('mask').onclick=()=>{showMask=!showMask;$('mask').classList.toggle('on',showMask);maskPts=[]};
 $('zurdo').onclick=()=>{zurdo=!zurdo;store.set('zurdo',zurdo);$('zurdo').classList.toggle('on',zurdo);layout(true)};
 $('zurdo').classList.toggle('on',zurdo);
-setMode(mode==='stick'&&!col?'hand':mode);
+setMode(mode==='stick'&&!cols?'hand':mode);
 
 /* ---------- Cámara + MediaPipe ---------- */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -350,7 +374,7 @@ $('go').onclick=async()=>{
  initAudio();ac.resume();const kitP=loadKit(kitId);
  try{
   st.textContent='Pidiendo permiso de cámara…';
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false});
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:360},aspectRatio:{ideal:16/9},frameRate:{ideal:60}},audio:false});
   vid.srcObject=stream;await vid.play();
  }catch(e){
   await kitP;$('start').style.display='none';
@@ -359,11 +383,13 @@ $('go').onclick=async()=>{
  }
  await kitP;$('start').style.display='none';
  let lastT=-1,frames=0,t0=performance.now();
- const loop=()=>{const now=performance.now();
-  if(vid.currentTime!==lastT&&vid.readyState>=2){lastT=vid.currentTime;frames++;
-   try{if(mode==='stick')detectStick(now);else if(hl)detectHands(hl.detectForVideo(vid,now),now)}catch(e){console.warn(e)}}
-  if(now-t0>1500){if(!st.dataset.busy)st.textContent=`Kit ${KITS[kitId].name} · ${mode==='stick'?(col?'siguiendo baqueta':'falta calibrar'):(hl?'siguiendo manos':'cargando detector de manos…')} · ${Math.round(frames*1000/(now-t0))} cuadros/s`;frames=0;t0=now}
-  requestAnimationFrame(loop)};loop();
+ const step=(now)=>{frames++;
+  try{if(mode==='stick')detectStick(now);else if(hl)detectHands(hl.detectForVideo(vid,now),now)}catch(e){console.warn(e)}
+  if(now-t0>1500){if(!st.dataset.busy)st.textContent=`Kit ${KITS[kitId].name} · ${mode==='stick'?(cols?'siguiendo baquetas':'falta calibrar'):(hl?'siguiendo manos':'cargando detector de manos…')} · cámara a ${Math.round(frames*1000/(now-t0))} cuadros/s`;frames=0;t0=now}};
+ if('requestVideoFrameCallback' in vid){
+  // se procesa cada cuadro apenas llega de la cámara, sin esperar al siguiente repintado
+  const onFrame=(n,meta)=>{step(performance.now());vid.requestVideoFrameCallback(onFrame)};vid.requestVideoFrameCallback(onFrame);
+ }else{const loop=()=>{if(vid.currentTime!==lastT&&vid.readyState>=2){lastT=vid.currentTime;step(performance.now())}requestAnimationFrame(loop)};loop()}
  try{
   const {FilesetResolver,HandLandmarker}=await import(MP+'/vision_bundle.mjs');
   const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
